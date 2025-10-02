@@ -22,6 +22,11 @@ glm::mat4 RE::Object::getModelMTLocal() const
 	return this->m_modelMatrixLocal;
 }
 
+glm::mat3 RE::Object::getModelNormalMT() const
+{
+	return this->m_modelNormalMT;
+}
+
 void RE::Object::setTransform(const ObjectTransform& otherTransform)
 {
 	this->transform = otherTransform;
@@ -157,6 +162,7 @@ void RE::Object::_updateModelMatrix()
 {
 	m_modelMatrix = glm::mat4(1.f);
 	m_modelMatrixLocal = glm::mat4(1.f);
+	m_modelNormalMT = glm::mat3(1.f);
 
 	m_modelMatrix = glm::rotate(m_modelMatrix, glm::radians(transform.globalRotation.x), glm::vec3(1.f, 0.f, 0.f));
 	m_modelMatrix = glm::rotate(m_modelMatrix, glm::radians(transform.globalRotation.y), glm::vec3(0.f, 1.f, 0.f));
@@ -177,6 +183,6 @@ void RE::Object::_updateModelMatrix()
 
 	m_modelMatrix = glm::scale(m_modelMatrix, transform.scale);
 	m_modelMatrixLocal = glm::scale(m_modelMatrixLocal, transform.scale);
+	m_modelNormalMT = glm::mat3(glm::transpose(glm::inverse(m_modelMatrixLocal)));
 
-	
 }

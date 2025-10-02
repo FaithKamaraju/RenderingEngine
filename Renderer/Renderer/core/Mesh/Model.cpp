@@ -20,7 +20,7 @@ RE::Model::Model(const char* path)
 void RE::Model::loadModel(std::string path)
 {
 	Assimp::Importer importer;
-	const aiScene* scene = importer.ReadFile(path.c_str(), aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_ValidateDataStructure);
+	const aiScene* scene = importer.ReadFile(path.c_str(), aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_CalcTangentSpace | aiProcess_ValidateDataStructure);
 
 
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
@@ -53,6 +53,8 @@ void RE::Model::processMesh(aiMesh* mesh, const aiScene* scene)
 		for (unsigned int i = 0; i < mesh->mNumVertices; i++) {
 			glm::vec3 vertex{ mesh->mVertices[i].x,mesh->mVertices[i].y,mesh->mVertices[i].z };
 			glm::vec3 normal{ mesh->mNormals[i].x,mesh->mNormals[i].y ,mesh->mNormals[i].z };
+			glm::vec3 tangent{ mesh->mTangents[i].x,mesh->mTangents[i].y,mesh->mTangents[i].z };
+			//glm::vec3 bitangent{ mesh->mBitangents[i].x,mesh->mBitangents[i].y,mesh->mBitangents[i].z };
 			glm::vec2 texCoord;
 			if (mesh->mTextureCoords[0]) // does the mesh contain texture coordinates?
 			{
@@ -63,7 +65,7 @@ void RE::Model::processMesh(aiMesh* mesh, const aiScene* scene)
 				texCoord = glm::vec2(0.0f, 0.0f);
 			}
 
-			vertices[mesh->mMaterialIndex].emplace_back(Vertex{vertex, normal, texCoord});
+			vertices[mesh->mMaterialIndex].emplace_back(Vertex{vertex, normal, tangent, texCoord});
 		}
 		
 		for (unsigned int i = 0; i < mesh->mNumFaces; i++)
@@ -85,17 +87,17 @@ void RE::Model::processMesh(aiMesh* mesh, const aiScene* scene)
 
 			aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
 
-			
-
-			
-
 			// diffuse maps
 			std::vector<Texture> diffuseMaps = loadMaterialTextures(material, aiTextureType_DIFFUSE, "texture_diffuse", scene);
 			textures[mesh->mMaterialIndex].insert(textures[mesh->mMaterialIndex].end(), diffuseMaps.begin(), diffuseMaps.end());
 			// specular maps
 			std::vector<Texture> specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular", scene);
 			textures[mesh->mMaterialIndex].insert(textures[mesh->mMaterialIndex].end(), specularMaps.begin(), specularMaps.end());
+
+			std::vector<Texture> normalMaps = loadMaterialTextures(material, aiTextureType_NORMALS, "texture_normal", scene);
+			textures[mesh->mMaterialIndex].insert(textures[mesh->mMaterialIndex].end(), normalMaps.begin(), normalMaps.end());
 		}
+		
 		
 		
 	}
@@ -161,6 +163,7 @@ void RE::Model::Draw(Shader& shader)
 	{
 		unsigned int diffuseNr = 1;
 		unsigned int specularNr = 1;
+		unsigned int normalNr = 1;
 		for (unsigned int i = 0; i < textures[material].size(); i++)
 		{
 		    GLCall(glActiveTexture(GL_TEXTURE0 + i)); // activate proper texture unit before binding
@@ -171,6 +174,8 @@ void RE::Model::Draw(Shader& shader)
 		        number = std::to_string(diffuseNr++);
 		    else if (name == "texture_specular")
 		        number = std::to_string(specularNr++);
+		    else if (name == "texture_normal")
+		        number = std::to_string(normalNr++);
 		    shader.UseShaderProgram();
 		    shader.setInt(("material." + name + number).c_str(), i);
 		    shader.setFloat("material.shininess", 16.0f);

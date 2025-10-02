@@ -42,6 +42,7 @@ struct Material {
 };
 
 layout (std140) uniform DirectionalLight {
+	vec4 dirLightposition;
 	vec4 dirLightdirection;
     vec4 dirLightambient;
     vec4 dirLightdiffuse;
@@ -88,15 +89,17 @@ in vec3 cameraPos;
 uniform Material material;
 uniform sampler2D shadowMap;
 
-float SampleDepthMap(vec4 fragPosLightSpace, vec3 norm, vec3 lightDir)
+float SampleDepthMap(vec4 fragPosLightSpace, vec3 norm)
 {
 	vec3 projCoords = fragPosLightSpace.xyz/ fragPosLightSpace.w;
+	projCoords = projCoords * 0.5 + 0.5;
 	if(projCoords.z > 1.0)
         return 0.0f;
-	projCoords = projCoords * 0.5 + 0.5;
 	float closest = texture(shadowMap, projCoords.xy).r;
 	float currentDepth = projCoords.z;
+	vec3 lightDir = normalize(-dirLightdirection.xyz);
 	float bias = max(0.05 * (1.0 - dot(norm, lightDir)), 0.005);
+
 	//float bias = 0.0f;
 	return currentDepth - bias > closest ? 1.0f : 0.0f;
 }
@@ -111,7 +114,7 @@ void main()
 
 		// diffuse
 		vec3 norm = normalize(Normal);
-		//vec3 lightDir = normalize(dirLight.position - FragPos);
+		//vec3 lightDir = normalize(dirLightposition.xyz - FragPos);
 		vec3 lightDir = normalize(-dirLightdirection.xyz);
 		float diff = max(dot(norm, lightDir), 0.0);
 		vec3 diffuse = dirLightdiffuse.xyz * diff * vec3(texture(material.texture_diffuse1, TexCoords));
@@ -122,8 +125,10 @@ void main()
 		vec3 halfwayDir = normalize(lightDir + viewDir);
 		float spec = pow(max(dot(halfwayDir, norm), 0.0), material.shininess);
 		vec3 specular = dirLightspecular.xyz * spec * vec3(texture(material.texture_specular1, TexCoords));
-		float shadow = SampleDepthMap(FragPosLightSpace, norm, lightDir);
-		vec3 directionalResult = ambient + ((1 - shadow) * (diffuse + specular));
+
+		//float shadow = SampleDepthMap(FragPosLightSpace, norm);
+		float shadow = 0.0;
+		vec3 directionalResult = ambient + ((1.0 - shadow) * (diffuse + specular));
 
 	// Point Lights
 	vec3 pointResult = vec3(0.0);
@@ -145,7 +150,7 @@ void main()
 		float distance    = length(pointLights[i].pointLightposition.xyz - FragPos);
 		float attenuation = 1.0 / (pointLights[i].pointLightconstant + (pointLights[i].pointLightlinear * distance) + (pointLights[i].pointLightquadratic * (distance * distance)));
 		//shadow = SampleDepthMap(FragPosLightSpace, norm, lightDir);
-		shadow = 0f;
+		shadow = 0.0f;
 		vec3 tempResult = ambient + ((1 - shadow) * (diffuse + specular));
 		tempResult *= attenuation;
 		pointResult += tempResult;

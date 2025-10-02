@@ -16,6 +16,7 @@ namespace RE {
 	protected:
 		glm::mat4 m_modelMatrix;
 		glm::mat4 m_modelMatrixLocal;
+		glm::mat3 m_modelNormalMT;
 		
 	public:
 		Shader m_shaderID;
@@ -24,6 +25,7 @@ namespace RE {
 		ObjectTransform getTransform();
 		glm::mat4 getModelMT() const;
 		glm::mat4 getModelMTLocal() const;
+		glm::mat3 getModelNormalMT() const;
 		void setTransform(const ObjectTransform& otherTransform);
 
 		void setPositionLocal(float x, float y, float z);
